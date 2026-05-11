@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 1. Master Data Hirarki
+model Regional {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  ruas      Ruas[]
+  users     User[]
+}
+
+model Ruas {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  createdAt  DateTime @default(now())
+
+  regional   Regional @relation(fields: [regionalId], references: [id])
+  regionalId String
+
+  gerbang       Gerbang[]
+  users         User[]
+  conversations Conversation[]
+}
+
+model Gerbang {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  ruas      Ruas   @relation(fields: [ruasId], references: [id])
+  ruasId    String
+
+  users         User[]
+  conversations Conversation[]
+}
+
+// 2. Tabel User dengan sistem Role & Lokasi
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  fullName  String
+  role      String // 'RO', 'MT', atau 'Regional'
+  createdAt DateTime @default(now())
+
+  // Relasi Lokasi
+  regional   Regional? @relation(fields: [regionalId], references: [id])
+  regionalId String?
+
+  ruas   Ruas?   @relation(fields: [ruasId], references: [id])
+  ruasId String?
+
+  gerbang   Gerbang? @relation(fields: [gerbangId], references: [id])
+  gerbangId String?
+
+  // Relasi untuk Chat
+  startedConversations Conversation[] @relation("StartedBy")
+  sentMessages         Message[]
+}
+
+
+// 3. Tabel Percakapan (Conversation) - Terikat ke Lokasi & Judul (RFI)
+model Conversation {
+  id        String   @id @default(uuid())
+  title     String? // Nama RFI
+  status    String   @default("Aktif") // 'Aktif', 'Selesai'
+  createdAt DateTime @default(now())
+
+  // Konteks Lokasi Chat
+  ruas   Ruas?   @relation(fields: [ruasId], references: [id])
+  ruasId String?
+
+  gerbang   Gerbang? @relation(fields: [gerbangId], references: [id])
+  gerbangId String?
+
+  startedBy   User   @relation("StartedBy", fields: [startedById], references: [id])
+  startedById String
+
+  messages Message[]
+}
+
+
+
+// 4. Tabel Pesan Chat
+model Message {
+  id        String   @id @default(uuid())
+  content   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  conversationId String
+
+  sender   User   @relation(fields: [senderId], references: [id])
+  senderId String
+}
+
+

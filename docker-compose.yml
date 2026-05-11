@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  # Database PostgreSQL
+  db:
+    image: postgres:latest
+    container_name: postgres_chat_dev
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: chat_notif_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_chat:/var/lib/postgresql/data
+
+  # Redis 
+  redis:
+    image: redis:latest
+    container_name: redis_chat_dev
+    restart: always
+    ports:
+      - "6379:6379"
+    # Appendonly yes memastikan data counter (99+) tidak hilang saat container restart
+    command: redis-server --appendonly yes
+
+volumes:
+  pgdata_chat:
